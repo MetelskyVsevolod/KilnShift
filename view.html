@@ -11,7 +11,7 @@ button:hover,button:focus-visible{background:#385356}#pulse{background:#80ecd8;c
 .row{padding:10px 0;font-size:clamp(12px,2vw,17px)}#result{color:#ffe3a8;min-height:1.5em}#pad{display:flex;gap:4px}#pad button{min-width:44px}
 @media(max-width:560px){p{font-size:14px}small{display:none}footer{justify-content:center}}
 </style>
-<main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><button id="sound" aria-pressed="false"></button><button id="lang">日本語</button></header>
+<main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><input id="level" type="range" min="0" max="100" value="70" style="width:84px"><button id="sound" aria-pressed="false"></button><button id="lang">日本語</button></header>
 <p id="guide"></p>
 <canvas width="480" height="288" aria-label="Foundry floor"></canvas>
 <div class="row"><b id="power"></b><span id="health"></span><span id="time"></span></div>
@@ -58,18 +58,30 @@ function cell(x,y){
  }
  ctx.restore()
 }
-function actor(x,y,bot){
+// Bake three original walking poses once, before the first frame.
+const suit=document.createElement('canvas');
+suit.width=96;suit.height=32;
+ctx=suit.getContext('2d');
+for(const [index,step] of [0,1,-1].entries()){
+ ctx.save();ctx.translate(index*32,0);
+ const c='#82f8dd';
+ box(8,12,16,13,'#157e80');box(6,14-step*2,5,8,c);box(21,14+step*2,5,8,c);
+ box(8,3,16,13,'#f3f6e8');box(10,7,14,7,'#103340');box(13,8,10,3,c);
+ box(9,24+step*2,5,3,c);box(18,24-step*2,5,3,c);
+ ctx.restore()
+}
+ctx=screenCtx;
+const hop=[[0,0],[64,-3],[135,0]];
+function actor(x,y,bot,stride=0,lift=0){
  ctx.save();ctx.translate(x*32,y*32);
  const c=bot?'#ff6055':'#82f8dd';
- glow(16,15,24,bot?'#ff31234d':'#22ffdd55');box(5,22,22,7,'#0d161b');
+ glow(16,15,24,bot?'#ff31234d':'#22ffdd55');box(5,22,22,7,'#0d161b');ctx.translate(0,lift);
  if(bot){
   for(let i of [3,22]){box(i,7,7,17,'#111a20');box(i+1,9,5,12,'#8c3d39')}
   box(8,6,16,18,'#5a2328');box(8,6,16,12,c);box(9,10,14,6,'#221923');box(14,11,5,4,'#ffdd93');
   if(s(0)%2 && s(3)!==5)box(14,0,4,4,'#ffd1a3')
  }else{
-  box(8,12,16,13,'#157e80');box(6,14,5,8,c);box(21,14,5,8,c);
-  box(8,3,16,13,'#f3f6e8');box(10,7,14,7,'#103340');box(13,8,10,3,c);
-  box(9,24,5,3,c);box(18,24,5,3,c)
+  Rivet.sprite(ctx,suit,32,32,stride,0,0)
  }
  ctx.restore()
 }
@@ -86,7 +98,10 @@ function paint(now){
   Rivet.drawCrystal(ctx,x,y,8,angle,scale,amber)
  }
  const pos=i=>still?s(i):Rivet.tween(origin[i],s(i),elapsed,135);
- for(const i of [7,9,5])actor(pos(i),pos(i+1),i!==5);
+ for(const i of [7,9,5]){
+  const moving=!still && elapsed<135 && (origin[i]!==s(i)||origin[i+1]!==s(i+1));
+  actor(pos(i),pos(i+1),i!==5,moving?1+s(0)%2:0,moving?Rivet.timeline(hop,elapsed):0)
+ }
  const age=now-pulseAt;
  if(age<350 || s(3)===5){
   ctx.strokeStyle='#73f2d9';ctx.lineWidth=2;ctx.beginPath();
@@ -108,6 +123,7 @@ function animate(){
 reduced.onchange=()=>{sparks.events.length=0;animate()};
 function draw(){
  animate();
+ el('level').setAttribute('aria-label',t('Volume','音量'));
  el('sound').textContent=audio.enabled?t('Sound on','音オン'):t('Sound off','音オフ');
  el('sound').setAttribute('aria-pressed',String(audio.enabled));
  document.documentElement.lang=ja?'ja':'en';
@@ -126,23 +142,27 @@ function move(n){
  blocked=!api.act(n);
  if(blocked){audio.play(95,50,.07);draw();return}
  origin=prev;started=performance.now();pulseAt=hitAt=-Infinity;
- const burst=color=>{if(!reduced.matches)sparks.burst(s(5)*32+16,s(6)*32+16,color,started)};
+ const burst=(color,options)=>{if(!reduced.matches)sparks.burst(s(5)*32+16,s(6)*32+16,color,started,options)};
  if(n===5 || prev[1]!==s(1))rebuild();
- if(n===5){pulseAt=started;burst('#80ecd8');audio.play(600,44,.4,'triangle')}
+ if(n===5){pulseAt=started;burst('#80ecd8',{count:30,gravity:0});audio.play(600,44,.4,'triangle')}
  else if(s(4)===1){burst('#fff9b1');audio.play(350,1400,.55)}
  else if(prev[1]!==s(1)){burst('#ffbc38');audio.play(520,1080,.24)}
  else if(n!==4)audio.play(130,48,.08,'triangle');
- if(prev[2]>s(2)){hitAt=started;burst('#ff6055');audio.play(170,30,.32,'sawtooth')}
+ if(prev[2]>s(2)){hitAt=started;burst('#ff6055',{count:18,gravity:38});audio.play(170,30,.32,'sawtooth')}
  draw()
 }
+el('level').oninput=()=>audio.mix('master',Number(el('level').value)/100);
+el('level').oninput();
+audio.mix('ui',.65);
 el('sound').disabled=!globalThis.AudioContext;
-el('sound').onclick=()=>{audio.enable(!audio.enabled);audio.play(340,560,.13);draw()};
+el('sound').onclick=()=>{audio.enable(!audio.enabled);audio.play(340,560,.13,'sine','ui');draw()};
 function restart(){api.reset(seed);blocked=false;sparks.events.length=0;
  origin=Array.from({length:11},(_,i)=>s(i));started=pulseAt=hitAt=-Infinity;rebuild();draw()}
 el('lang').onclick=()=>{ja=!ja;draw()};
 document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move([3,0,2,1][i]));
 el('pulse').onclick=()=>move(5);el('wait').onclick=()=>move(4);el('restart').onclick=restart;
 onkeydown=e=>{
+ if(e.target===el("level") && e.key.startsWith("Arrow"))return;
  if(e.target===el("sound") && e.key===" ")return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
  let k=e.key.toLowerCase(),n={arrowup:0,w:0,arrowright:1,d:1,arrowdown:2,s:2,arrowleft:3,a:3,'.':4,' ':5}[k];

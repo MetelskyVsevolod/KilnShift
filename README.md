@@ -46,3 +46,10 @@ All effects run independently of the turn simulation.
 
 「音オフ」を押すと効果音が有効になります。移動、電池回収、パルス、
 被弾、脱出を音で区別できます。端末の「視差効果を減らす」設定に対応しています。
+
+Adjust master volume with the header slider. Its arrow keys change volume without
+spending a turn. Walking uses three sprite poses and a short lift animation.
+Reduced motion skips both. The game uses RivetStep's small browser adapter only.
+The optional WebGL lab is a separate download.
+
+上部のスライダーで音量を調整できます。スライダーの操作ではターンは進みません。

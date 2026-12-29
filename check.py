@@ -57,7 +57,12 @@ def web_test():
         page.click("#sound")
         assert page.get_attribute("#sound", "aria-pressed") == "true"
         page.wait_for_function("audio.ctx.state === 'running'")
+        page.focus("#level")
+        page.keyboard.press("ArrowLeft")
+        assert page.evaluate("audio.levels.master === .69 && s(0) === 1")
+        assert page.get_attribute("#level", "aria-label") == "音量"
         page.click("#pulse")
+        assert page.evaluate("sparks.events[0].count === 30")
         assert page.evaluate("sparks.events.length === 1 && audio.enabled")
         page.click("#sound")
         assert page.evaluate("!audio.enabled && audio.voices.size === 0")
