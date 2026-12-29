@@ -25,4 +25,6 @@ if "--web" in sys.argv:
                     "-fno-exceptions", "-fno-rtti", "-Wl,--no-entry", "-Wl,--export=act", "-Wl,--export=reset", "-Wl,--export=read_state", "-Wl,--export=tile", *flags,
                     "-o", "build/game.wasm"], check=True)
     blob = base64.b64encode(Path("build/game.wasm").read_bytes()).decode()
-    Path("build/play.html").write_text(Path("view.html").read_text().replace("WASM_BYTES",blob))
+    adapter = (engine / "web/presentation.js").read_text()
+    page = Path("view.html").read_text().replace("WASM_BYTES", blob)
+    Path("build/play.html").write_text(page.replace("RIVET_PRESENTATION", adapter))

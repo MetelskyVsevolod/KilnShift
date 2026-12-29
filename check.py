@@ -30,6 +30,8 @@ def web_test():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=which("chromium"))
         page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
         page.context.set_offline(True)
         page.set_content(Path("build/play.html").read_text())
         for route in CASES:
@@ -52,6 +54,20 @@ def web_test():
         page.locator("#pad button").last.click()
         assert page.inner_text("#time") == "ターン 1"
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.click("#sound")
+        assert page.get_attribute("#sound", "aria-pressed") == "true"
+        page.wait_for_function("audio.ctx.state === 'running'")
+        page.click("#pulse")
+        assert page.evaluate("sparks.events.length === 1 && audio.enabled")
+        page.click("#sound")
+        assert page.evaluate("!audio.enabled && audio.voices.size === 0")
+        page.click("#restart")
+        assert page.evaluate("sparks.events.length === 0 && pickups.length === 3")
+        page.emulate_media(reduced_motion="reduce")
+        for key in ["ArrowDown","ArrowDown","ArrowRight","ArrowRight"]:
+            page.keyboard.press(key)
+        assert page.evaluate("pickups.length === 2 && sparks.events.length === 0")
+        assert not errors, errors
         browser.close()
         print("All four native and browser traces match. Japanese narrow layout passed.")
 

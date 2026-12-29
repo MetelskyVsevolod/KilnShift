@@ -36,3 +36,13 @@ RivetStep と KilnShift を同じ親フォルダーに配置し、上記の手�
 Publish from the `/docs` directory on `main`. The [playable file](docs/index.html) embeds the WebAssembly module and works offline. With the pinned engine checked out, run `./publish-page.sh` to rebuild and test before replacing the page. Review and commit the generated file with the source change.
 
 GitHub Pages の公開元は `main` の `/docs` です。指定されたエンジンのリビジョンで `./publish-page.sh` を実行すると、テストに合格したブラウザ版が生成されます。
+
+## Motion and sound / 動きと音
+
+Select **Sound off** to enable synthesized effects. Movement, pickups, pulses,
+damage and extraction have distinct cues. The game respects reduced motion.
+The browser caches terrain and draws spinning 3D amber cells over it.
+All effects run independently of the turn simulation.
+
+「音オフ」を押すと効果音が有効になります。移動、電池回収、パルス、
+被弾、脱出を音で区別できます。端末の「視差効果を減らす」設定に対応しています。

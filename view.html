@@ -11,7 +11,7 @@ button:hover,button:focus-visible{background:#385356}#pulse{background:#80ecd8;c
 .row{padding:10px 0;font-size:clamp(12px,2vw,17px)}#result{color:#ffe3a8;min-height:1.5em}#pad{display:flex;gap:4px}#pad button{min-width:44px}
 @media(max-width:560px){p{font-size:14px}small{display:none}footer{justify-content:center}}
 </style>
-<main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><button id="lang">日本語</button></header>
+<main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><button id="sound" aria-pressed="false"></button><button id="lang">日本語</button></header>
 <p id="guide"></p>
 <canvas width="480" height="288" aria-label="Foundry floor"></canvas>
 <div class="row"><b id="power"></b><span id="health"></span><span id="time"></span></div>
@@ -19,8 +19,14 @@ button:hover,button:focus-visible{background:#385356}#pulse{background:#80ecd8;c
 <button id="pulse"></button><button id="wait"></button><button id="restart"></button></footer>
 <p role="status" id="result"></p></main>
 <script>
+RIVET_PRESENTATION
+
 const api=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('WASM_BYTES'),c=>c.charCodeAt(0)))).exports;
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),el=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'),screenCtx=canvas.getContext('2d'),el=id=>document.getElementById(id);
+const terrain=canvas.cloneNode(), floorCtx=terrain.getContext('2d');
+const audio=new Rivet.Sound(), sparks=new Rivet.Sparks(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const amber=['#fff9b1','#ffd04e','#ff951c','#b44912'];
+let ctx=screenCtx, pickups=[], origin=[], started=-Infinity, pulseAt=-Infinity, hitAt=-Infinity, frame=0;
 let ja=false,blocked=false,seed=7;
 const t=(a,b)=>ja?b:a, s=api.read_state;
 function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -43,8 +49,8 @@ function cell(x,y){
   box(3,4,26,26,'#161a1b');box(4,2,24,23,'#a06b40');box(6,4,20,19,'#594332');
   for(let i=0;i<18;i++){box(6+i,4+i,3,3,'#c78d52');box(6+i,21-i,3,3,'#c78d52')}
  }else if(tile==='*'){
-  glow(16,16,25,'#ffb22988');box(9,5,14,22,'#171e22');box(11,7,10,18,'#ffad27');box(14,6,4,19,'#fffca8');
-  box(9,9,14,2,'#764926');box(9,21,14,2,'#764926')
+  glow(16,16,25,'#ffb22988');
+  pickups.push([x*32+16,y*32+16])
  }else if(tile==='E'){
   let c=s(1)===3?'#80ffe2':'#c5d6ca';box(1,1,30,30,c);box(3,3,26,26,'#142927');
   for(let i=0;i<3;i++)box(6+i*7,5,5,4,i<s(1)?'#80ffe2':'#536463');
@@ -67,10 +73,43 @@ function actor(x,y,bot){
  }
  ctx.restore()
 }
-function draw(){
+function rebuild(){
+ ctx=floorCtx;pickups=[];
  for(let y=0;y<9;y++)for(let x=0;x<15;x++)cell(x,y);
- actor(s(7),s(8),true);actor(s(9),s(10),true);actor(s(5),s(6),false);
- if(s(3)===5){ctx.strokeStyle='#73f2d9';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s(5)*32+16,s(6)*32+16,70,0,7);ctx.stroke()}
+ ctx=screenCtx
+}
+function paint(now){
+ const still=reduced.matches, elapsed=now-started, scale=canvas.clientWidth/canvas.width;
+ ctx.drawImage(terrain,0,0);
+ for(const [x,y] of pickups){
+  const angle=still ? 0.3 : now*.002+x;
+  Rivet.drawCrystal(ctx,x,y,8,angle,scale,amber)
+ }
+ const pos=i=>still?s(i):Rivet.tween(origin[i],s(i),elapsed,135);
+ for(const i of [7,9,5])actor(pos(i),pos(i+1),i!==5);
+ const age=now-pulseAt;
+ if(age<350 || s(3)===5){
+  ctx.strokeStyle='#73f2d9';ctx.lineWidth=2;ctx.beginPath();
+  ctx.arc(s(5)*32+16,s(6)*32+16,still?70:Rivet.tween(5,70,age,350),0,2*Math.PI);ctx.stroke()
+ }
+ if(!still){
+  sparks.draw(ctx,now);
+  if(now-hitAt<200){
+   ctx.strokeStyle='#ff6055';ctx.lineWidth=8;ctx.strokeRect(0,0,480,288)
+  }
+ }
+}
+function animate(){
+ cancelAnimationFrame(frame);
+ paint(performance.now());
+ if(!reduced.matches && (pickups.length || performance.now()-started<450))
+  frame=requestAnimationFrame(animate)
+}
+reduced.onchange=()=>{sparks.events.length=0;animate()};
+function draw(){
+ animate();
+ el('sound').textContent=audio.enabled?t('Sound on','音オン'):t('Sound off','音オフ');
+ el('sound').setAttribute('aria-pressed',String(audio.enabled));
  document.documentElement.lang=ja?'ja':'en';
  el('lang').textContent=t('日本語','English');
  el('guide').textContent=t('Collect 3 amber cells and reach the top-right exit. Drones chase every second turn. Pulse breaks nearby crates and stalls drones.','電池を3個集めて右上の出口へ。ドローンは2ターンごとに追跡。パルスで近くの木箱を壊し、敵を一時停止。');
@@ -82,12 +121,29 @@ function draw(){
  el('wait').textContent=t('Wait','待機');el('restart').textContent=t('Restart','再開始');
  el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?t('Blocked. No turn spent.','移動不可。ターンは進みません。'):s(3)>=4?t('Drones stalled','ドローン停止中'):s(0)%2?t('Drones move next turn!','次のターンに敵が動きます！'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
 }
-function move(n){blocked=!api.act(n);draw()}
-function restart(){api.reset(seed);blocked=false;draw()}
+function move(n){
+ const prev=Array.from({length:11},(_,i)=>s(i));
+ blocked=!api.act(n);
+ if(blocked){audio.play(95,50,.07);draw();return}
+ origin=prev;started=performance.now();pulseAt=hitAt=-Infinity;
+ const burst=color=>{if(!reduced.matches)sparks.burst(s(5)*32+16,s(6)*32+16,color,started)};
+ if(n===5 || prev[1]!==s(1))rebuild();
+ if(n===5){pulseAt=started;burst('#80ecd8');audio.play(600,44,.4,'triangle')}
+ else if(s(4)===1){burst('#fff9b1');audio.play(350,1400,.55)}
+ else if(prev[1]!==s(1)){burst('#ffbc38');audio.play(520,1080,.24)}
+ else if(n!==4)audio.play(130,48,.08,'triangle');
+ if(prev[2]>s(2)){hitAt=started;burst('#ff6055');audio.play(170,30,.32,'sawtooth')}
+ draw()
+}
+el('sound').disabled=!globalThis.AudioContext;
+el('sound').onclick=()=>{audio.enable(!audio.enabled);audio.play(340,560,.13);draw()};
+function restart(){api.reset(seed);blocked=false;sparks.events.length=0;
+ origin=Array.from({length:11},(_,i)=>s(i));started=pulseAt=hitAt=-Infinity;rebuild();draw()}
 el('lang').onclick=()=>{ja=!ja;draw()};
 document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move([3,0,2,1][i]));
 el('pulse').onclick=()=>move(5);el('wait').onclick=()=>move(4);el('restart').onclick=restart;
 onkeydown=e=>{
+ if(e.target===el("sound") && e.key===" ")return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
  let k=e.key.toLowerCase(),n={arrowup:0,w:0,arrowright:1,d:1,arrowdown:2,s:2,arrowleft:3,a:3,'.':4,' ':5}[k];
  if(typeof n==='number'){e.preventDefault();move(n)}
