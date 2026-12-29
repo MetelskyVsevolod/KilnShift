@@ -1,0 +1,33 @@
+# KilnShift
+A turn-based foundry escape built on RivetStep. Recover the three amber cells and reach the top-right exit. Red drones advance on even turns. If they would step onto you, they damage your suit instead. A pulse stops the next drone advance and breaks crates within two orthogonal steps. It takes five subsequent turns to recharge.
+
+**Play** with arrows or WASD, Space to pulse, period to wait and R to restart. Tap the on-screen buttons on mobile. This prototype contains one room. The offline page uses seed 7. The seed changes crate placement in the native simulation.
+
+## Build and verify
+Use Linux with Python 3.10+ and a C++20 compiler. Place RivetStep and KilnShift side by side. The tested engine commit is recorded in `engine.rev`. Set `RIVET_ROOT` to try a different checkout.
+
+```sh
+cd KilnShift
+python3 build.py
+python3 check.py
+printf '%s\n' '{"describe":true}' '{"reset":7}' '{"act":"down"}' '{"inspect":true}' | python3 agent.py
+```
+
+For the browser version, put Zig 0.13.0 on PATH or set ZIG to its executable. Install Python Playwright and Chromium for the browser tests.
+
+```sh
+python3 build.py --web
+python3 check.py --web
+```
+
+Open `build/play.html` locally. It includes the compiled simulation and canvas renderer. The test compares all fields and tiles after each input with the headless simulation. No server, API keys or model calls are required.
+
+## Agent interface v1
+Send one JSON object per line to agent.py. Each process owns one isolated simulation. The first command can be `{"describe":true}` for a machine-readable action list and tile legend. Send `{"reset":7}` for a reproducible run. Each accepted action advances one turn. A blocked action returns an error and the unchanged state. Invalid requests return an error. Inspect with `{"inspect":true}` at any time.
+
+The map is terrain only. Coordinates start at the top left. Player position is x,y and drones use d1x,d1y and d2x,d2y. Status is playing, caught or escaped. The interface accepts game actions only. Agents edit files using their own workspace permissions.
+
+## 日本語
+工場で電池を 3 個集め、右上の出口を目指します。矢印キーまたは WASD で移動、スペースでパルス、ピリオドで待機、R で再開始します。敵は偶数ターンに行動します。パルスで次の敵の行動を止め、近くの木箱を壊せます。再使用には 5 ターン必要です。
+
+RivetStep と KilnShift を同じ親フォルダーに配置し、上記の手順でビルドしてください。ブラウザ版は build/play.html を開くとオフラインで遊べます。agent.py は 1 行につき 1 件の JSON コマンドを受け取り、ゲームの状態を返します。
