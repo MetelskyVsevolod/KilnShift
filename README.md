@@ -31,3 +31,8 @@ The map is terrain only. Coordinates start at the top left. Player position is x
 工場で電池を 3 個集め、右上の出口を目指します。矢印キーまたは WASD で移動、スペースでパルス、ピリオドで待機、R で再開始します。敵は偶数ターンに行動します。パルスで次の敵の行動を止め、近くの木箱を壊せます。再使用には 5 ターン必要です。
 
 RivetStep と KilnShift を同じ親フォルダーに配置し、上記の手順でビルドしてください。ブラウザ版は build/play.html を開くとオフラインで遊べます。agent.py は 1 行につき 1 件の JSON コマンドを受け取り、ゲームの状態を返します。
+
+## GitHub Pages
+Publish from the `/docs` directory on `main`. The [playable file](docs/index.html) embeds the WebAssembly module and works offline. With the pinned engine checked out, run `./publish-page.sh` to rebuild and test before replacing the page. Review and commit the generated file with the source change.
+
+GitHub Pages の公開元は `main` の `/docs` です。指定されたエンジンのリビジョンで `./publish-page.sh` を実行すると、テストに合格したブラウザ版が生成されます。
