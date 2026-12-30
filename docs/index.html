@@ -24,7 +24,10 @@ form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 <p role="status" id="result"></p>
 <details id="scenario"><summary id="seedSummary"></summary>
 <form id="seedForm"><input id="seedInput" inputmode="numeric" value="7" aria-describedby="seedError">
-<button id="seedStart" type="submit"></button><span id="seedError" role="alert"></span></form></details></main>
+<button id="seedStart" type="submit"></button><span id="seedError" role="alert"></span></form></details>
+<details id="report"><summary id="reportTitle"></summary>
+<p id="surroundings" aria-live="polite" aria-atomic="true"></p>
+<p id="targets"></p></details></main>
 <script>
 // Optional Canvas/Web Audio adapter. No simulation state or wall clock reads.
 const Rivet = (() => {
@@ -258,7 +261,32 @@ function animate(){
   frame=requestAnimationFrame(animate)
 }
 reduced.onchange=()=>{sparks.events.length=0;animate()};
+function describeFloor(){
+ const names={'#':t('wall','壁'),'+':t('crate','木箱'),'.':t('floor','床'),
+  '*':t('cell','電池'),'E':s(1)===3?t('exit','出口'):t('locked exit','未解錠の出口')};
+ const x=s(5),y=s(6), drone=t('drone','ドローン');
+ const dirs=[[-1,0,t('Left','左')],[0,-1,t('Up','上')],[0,1,t('Down','下')],[1,0,t('Right','右')]];
+ const nearby=dirs.map(([dx,dy,label],i)=>{
+  document.querySelectorAll('#pad button')[i].setAttribute('aria-label',label);
+  const a=x+dx,b=y+dy;
+  const occupied=[7,9].some(j=>s(j)===a&&s(j+1)===b);
+  return label+' '+(occupied?drone:names[String.fromCharCode(api.tile(a,b))]||t('edge','端'))
+ });
+ el('reportTitle').textContent=t('Text map','マップ情報');
+ canvas.setAttribute('aria-label',t('Foundry floor','工場のマップ'));
+ if(!el('report').open)return;
+ const coordinate=(a,b)=>t('column '+(a+1)+' row '+(b+1),(a+1)+'列 '+(b+1)+'行');
+ el('surroundings').textContent=[t('Turn ','ターン ')+s(0),coordinate(x,y),...nearby].join(' · ');
+ const points=[7,9].map(j=>drone+' '+coordinate(s(j),s(j+1)));
+ for(let b=0;b<9;b++)for(let a=0;a<15;a++){
+  const tile=String.fromCharCode(api.tile(a,b));
+  if(tile==='*'||tile==='E')points.push(names[tile]+' '+coordinate(a,b))
+ }
+ el('targets').textContent=points.join(' · ')
+}
+el('report').ontoggle=describeFloor;
 function draw(){
+ describeFloor();
  animate();
  el('level').setAttribute('aria-label',t('Volume','音量'));
  el('sound').textContent=audio.enabled?t('Sound on','音オン'):t('Sound off','音オフ');
@@ -320,7 +348,7 @@ el('seedForm').onsubmit=e=>{
  restart()
 };
 onkeydown=e=>{
- if(e.target.closest?.('#seedForm') || (e.target===el('seedSummary') && e.key===' '))return;
+ if(e.target.closest?.('#seedForm') || (e.target.tagName==='SUMMARY' && e.key===' '))return;
  if(e.target===el("level") && e.key.startsWith("Arrow"))return;
  if(e.target===el("sound") && e.key===" ")return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;

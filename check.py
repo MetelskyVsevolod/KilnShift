@@ -120,6 +120,19 @@ def web_test():
                 assert page.inner_text("#time") == "ターン 1"
                 page.click("#restart")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.click("#reportTitle")
+        page.locator("#surroundings").filter(has_text="2列 2行").wait_for()
+        assert "左 壁" in page.inner_text("#surroundings")
+        assert page.inner_text("#targets").count("電池") == 3
+        page.click("#lang")
+        assert "Left wall" in page.inner_text("#surroundings")
+        assert "locked exit" in page.inner_text("#targets")
+        page.get_by_role("button", name="Down", exact=True).click()
+        for key in ["ArrowDown", "ArrowRight", "ArrowRight"]:
+            page.keyboard.press(key)
+        assert "column 4 row 4" in page.inner_text("#surroundings")
+        assert page.inner_text("#targets").count("cell") == 2
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors, errors
         browser.close()
         print("All four native and browser traces match. Japanese narrow layout passed.")

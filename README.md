@@ -114,3 +114,10 @@ The query consumes no turn. After escape or defeat the list is empty.
 
 `{"legal":true}` はターンを進めず、現在実行できる操作を返します。
 脱出後または敗北後は空のリストを返します。
+
+Open **Text map** to read the player position, adjacent tiles, drone positions,
+remaining cells and exit lock. Coordinates start at column 1, row 1 in this
+panel. Agent coordinates still start at zero.
+
+「マップ情報」で現在地、上下左右のマス、敵と残りの電池の位置、出口の状態を
+確認できます。画面は1列1行から、エージェントは0から数えます。
