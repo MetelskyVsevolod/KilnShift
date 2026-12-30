@@ -79,7 +79,7 @@ function actor(x,y,bot,stride=0,lift=0){
  if(bot){
   for(let i of [3,22]){box(i,7,7,17,'#111a20');box(i+1,9,5,12,'#8c3d39')}
   box(8,6,16,18,'#5a2328');box(8,6,16,12,c);box(9,10,14,6,'#221923');box(14,11,5,4,'#ffdd93');
-  if(s(0)%2 && s(3)!==5)box(14,0,4,4,'#ffd1a3')
+  if(s(11)===1)box(14,0,4,4,'#ffd1a3')
  }else{
   Rivet.sprite(ctx,suit,32,32,stride,0,0)
  }
@@ -135,7 +135,7 @@ function draw(){
  el('pulse').disabled=!!s(3)||!!s(4);
  el('pulse').textContent=t('Pulse','パルス')+(s(3)?' '+s(3):'');
  el('wait').textContent=t('Wait','待機');el('restart').textContent=t('Restart','再開始');
- el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?t('Blocked. No turn spent.','移動不可。ターンは進みません。'):s(3)>=4?t('Drones stalled','ドローン停止中'):s(0)%2?t('Drones move next turn!','次のターンに敵が動きます！'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
+ el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?t('Blocked. No turn spent.','移動不可。ターンは進みません。'):s(11)===1?t('Drones act next turn!','次のターンに敵が行動します！'):s(3)>=4?t('Drones act in '+s(11)+' turns','敵の行動まであと'+s(11)+'ターン'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
 }
 function move(n){
  const prev=Array.from({length:11},(_,i)=>s(i));

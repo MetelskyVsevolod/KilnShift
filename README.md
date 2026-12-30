@@ -70,3 +70,14 @@ from that state with `act`. Invalid scenarios leave the current run intact.
 シードと最大256件の操作を一括で指定できます。応答には最終状態と、
 実行できなかった操作の番号（0始まり）が含まれます。不正な入力では
 現在の状態を維持し、成功後はそのまま操作を続けられます。
+
+### Drone timing / 敵の行動予告
+
+The JSON state field `drone_eta` counts accepted turns until drones can act,
+assuming no new pulse or early escape. It is zero after a win or loss. A pulse
+on an even turn cancels that turn's drone phase. On an odd turn it cancels the
+next one. The browser shows a warning and lights above drones one turn ahead.
+
+`drone_eta` は次に敵が行動するまでの残りターン数です。ゲーム終了時は
+ゼロです。偶数ターンのパルスはそのターン、奇数ターンのパルスは次の
+ターンの敵の行動を止めます。行動の1ターン前に警告とランプが表示されます。

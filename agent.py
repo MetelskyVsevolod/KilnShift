@@ -5,10 +5,11 @@ from pathlib import Path
 import sys
 
 ACTIONS = ["up", "right", "down", "left", "wait", "pulse"]
-FIELDS = "turn cores hp cooldown status x y d1x d1y d2x d2y".split()
+FIELDS = "turn cores hp cooldown status x y d1x d1y d2x d2y drone_eta".split()
 MAX_ACTIONS = 256
 RULES = {"scenario_limit": MAX_ACTIONS, "state_fields": FIELDS + ["map"],
-    "dimensions": [15, 9],"version": 1, "actions": ACTIONS, "requests": [
+    "dimensions": [15, 9],
+    "drone_eta": "turns until drones act without another pulse, zero after game over","version": 1, "actions": ACTIONS, "requests": [
     {"reset": 7}, {"act": "right"}, {"inspect": True}, {"describe": True},
     {"scenario": {"seed": 7, "actions": ["down", "pulse"]}}],
     "tiles": {"#": "wall", ".": "floor", "+": "crate", "*": "core", "E": "exit"},

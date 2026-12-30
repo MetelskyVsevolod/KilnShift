@@ -41,15 +41,20 @@ def web_test():
                     page.keyboard.press(dict(U="ArrowUp", D="ArrowDown", L="ArrowLeft",
                                              R="ArrowRight", W=".", P="Space")[key])
                 values, tiles = page.evaluate("""() => [
-                  Array.from({length:11},(_,i)=>api.read_state(i)),
+                  Array.from({length:12},(_,i)=>api.read_state(i)),
                   Array.from({length:9},(_,y)=>Array.from({length:15},(_,x)=>
                     String.fromCharCode(api.tile(x,y))).join(''))]""")
                 state = dict(zip(FIELDS, values))
                 state["status"] = RULES["status"][state["status"]]
                 state["map"] = tiles
                 assert state == frame["state"], (key, state, frame)
+        page.click("#restart")
+        for key in [".", "Space", "."]:
+            page.keyboard.press(key)
+        assert page.inner_text("#result") == "Drones act next turn!"
         page.set_viewport_size({"width": 360, "height": 680})
         page.click("#lang")
+        assert page.inner_text("#result") == "次のターンに敵が行動します！"
         page.click("#restart")
         page.locator("#pad button").last.click()
         assert page.inner_text("#time") == "ターン 1"
@@ -103,6 +108,13 @@ def scenario_test():
     print("Seeded scenarios match individual actions and invalid requests preserve state.")
 
 
+# A pulse on an even turn skips that phase. On an odd turn it skips the next.
+for route, expected in [("WPUWW", [2,1,2,2,1,2]), ("PWWW", [2,3,2,1,2])]:
+    states = [frame["state"] for frame in replay(route)]
+    assert [s["drone_eta"] for s in states] == expected
+    positions = [(s["d1x"], s["d1y"], s["d2x"], s["d2y"]) for s in states]
+    assert len(set(positions[:-1])) == 1 and positions[-1] != positions[0]
+assert all(replay(route)[-1]["state"]["drone_eta"] == 0 for route in CASES[:2])
 scenario_test()
 win = replay(WIN)
 assert win == replay(WIN)

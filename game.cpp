@@ -9,6 +9,22 @@ static_assert(sizeof(layout) == W * H + 1);
 Grid<W, H> board;
 Cell player, drones[2];
 int turn, cores, hp, cooldown, status;
+bool drone_phase(int parity, int recharge) {
+  return parity == 0 && recharge < 4;
+}
+// Forecast accepted turns without another pulse or an early escape.
+int drone_eta() {
+  if (status)
+    return 0;
+  int recharge = cooldown;
+  for (int n = 1; n <= 3; ++n) {
+    if (recharge)
+      --recharge;
+    if (drone_phase((turn % 2 + n) % 2, recharge))
+      return n;
+  }
+  return 0;
+}
 bool open(Cell p) {
   return board.inside(p) && board.get(p) != '#' && board.get(p) != '+';
 }
@@ -67,7 +83,7 @@ int act(int action) {
     status = 1;
     return 1;
   }
-  if (turn % 2 == 0 && cooldown < 4) {
+  if (drone_phase(turn % 2, cooldown)) {
     for (int i = 0; i < 2; i++) {
       Cell next = board.step(drones[i], player, [&](Cell p) {
         return open(p) && p != drones[1 - i];
@@ -84,6 +100,8 @@ int act(int action) {
   return 1;
 }
 int read_state(int key) {
+  if (key == 11)
+    return drone_eta();
   const int fields[] = {turn,        cores,       hp,         cooldown,
                         status,      player.x,    player.y,   drones[0].x,
                         drones[0].y, drones[1].x, drones[1].y};
