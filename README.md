@@ -81,3 +81,16 @@ next one. The browser shows a warning and lights above drones one turn ahead.
 `drone_eta` は次に敵が行動するまでの残りターン数です。ゲーム終了時は
 ゼロです。偶数ターンのパルスはそのターン、奇数ターンのパルスは次の
 ターンの敵の行動を止めます。行動の1ターン前に警告とランプが表示されます。
+
+### Floor checks / マップの検証
+
+Check out the exact RivetStep commit in `engine.rev` before building.
+The native validator checks the tile alphabet, row lengths, entity counts
+and paths from the spawn to every cell and the exit before replacing floor.inc.
+Diagnostics use one-based line and column numbers. Breakable crates count
+as passable. A valid layout can still be difficult or impossible with drones,
+so keep a successful replay for each room.
+
+ビルド前に RivetStep を engine.rev のコミットに合わせてください。
+マップの形式、配置数、開始地点から各電池と出口への経路を検証します。
+行と列は1から始まります。木箱は破壊可能として扱い、敵の動きは考慮しません。

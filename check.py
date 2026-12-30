@@ -7,6 +7,22 @@ import sys
 
 from agent import ACTIONS, FIELDS, RULES
 
+def check_layouts():
+    floor = "\n".join(["#"*15, "#@...***DD...E#", *(["#"*15]*7)]) + "\n"
+    for data, error in [
+        (floor.replace("\n", "\r\n"), ""),
+        (floor.replace(".", "?", 1), "2:3: invalid tile"),
+        (floor.replace("#", "", 1), "1:15: short row"),
+        (floor.replace("@", ".", 1), "expected one @"),
+        (floor.replace("...E#", "..#E#"),
+         "2:14: unreachable E"),
+        (floor.replace("...E#", "..+E#"), ""),
+    ]:
+        result = subprocess.run(["build/validate_floor"], input=data, text=True, capture_output=True)
+        assert (result.returncode == 0) == (not error) and error in result.stderr, result.stderr
+
+
+check_layouts()
 WIN = "DDRRRDDRRRRRRRRUULLUULRRRR"
 CASES = [WIN, "W"*40, "ULDDRRRRRPPWWWWWP", "P" + "URLDW"*10]
 
