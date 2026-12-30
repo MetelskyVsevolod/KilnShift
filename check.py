@@ -133,6 +133,22 @@ def web_test():
         assert "column 4 row 4" in page.inner_text("#surroundings")
         assert page.inner_text("#targets").count("cell") == 2
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        # A local routed origin provides storage while the browser stays offline.
+        page.route("https://kiln.test/", lambda route: route.fulfill(
+            body=Path("build/play.html").read_text(), content_type="text/html"))
+        page.goto("https://kiln.test/")
+        page.click("#lang")
+        page.click("#sound")
+        page.press("#level", "ArrowLeft")
+        page.reload()
+        assert page.evaluate("ja && audio.levels.master===.69 && !audio.enabled")
+        page.evaluate("localStorage.setItem('kilnshift.v1.volume','999')")
+        page.reload()
+        assert page.evaluate("ja && audio.levels.master===.7")
+        page.evaluate("() => {Storage.prototype.setItem=()=>{throw Error('quota')}}")
+        page.click("#lang")
+        page.press("#level", "ArrowRight")
+        assert page.evaluate("!ja && audio.levels.master===.71")
         assert not errors, errors
         browser.close()
         print("All four native and browser traces match. Japanese narrow layout passed.")

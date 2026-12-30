@@ -189,6 +189,17 @@ function move(n){
  if(prev[2]>s(2)){hitAt=started;burst('#ff6055',{count:18,gravity:38});audio.play(170,30,.32,'sawtooth')}
  draw()
 }
+function preference(name,value){
+ try{
+  const key='kilnshift.v1.'+name;
+  if(value===undefined)return localStorage.getItem(key);
+  localStorage.setItem(key,value)
+ }catch{return null}
+}
+ja=preference('language')==='ja';
+const savedVolume=preference('volume');
+if(/^(100|[0-9]{1,2})$/.test(savedVolume))el('level').value=savedVolume;
+el('level').onchange=()=>preference('volume',el('level').value);
 el('level').oninput=()=>audio.mix('master',Number(el('level').value)/100);
 el('level').oninput();
 audio.mix('ui',.65);
@@ -196,7 +207,7 @@ el('sound').disabled=!globalThis.AudioContext;
 el('sound').onclick=()=>{audio.enable(!audio.enabled);audio.play(340,560,.13,'sine','ui');draw()};
 function restart(){api.reset(seed);blocked=false;sparks.events.length=0;
  origin=Array.from({length:11},(_,i)=>s(i));started=pulseAt=hitAt=-Infinity;rebuild();draw()}
-el('lang').onclick=()=>{ja=!ja;draw();if(el('seedError').textContent)seedError()};
+el('lang').onclick=()=>{ja=!ja;preference('language',ja?'ja':'en');draw();if(el('seedError').textContent)seedError()};
 document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move([3,0,2,1][i]));
 el('pulse').onclick=()=>move(5);el('wait').onclick=()=>move(4);el('restart').onclick=restart;
 const seedInput=el('seedInput');

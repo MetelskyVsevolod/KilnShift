@@ -121,3 +121,10 @@ panel. Agent coordinates still start at zero.
 
 「マップ情報」で現在地、上下左右のマス、敵と残りの電池の位置、出口の状態を
 確認できます。画面は1列1行から、エージェントは0から数えます。
+
+The browser remembers language and volume where local storage is available.
+Sound stays off until enabled on each visit. A blocked or full store does
+not prevent changing either setting during play.
+
+ブラウザで保存できる場合は言語と音量を記憶します。効果音は毎回オフで
+始まります。保存できない場合でもプレイ中の設定変更は可能です。
