@@ -7,7 +7,8 @@ import sys
 ACTIONS = ["up", "right", "down", "left", "wait", "pulse"]
 FIELDS = "turn cores hp cooldown status x y d1x d1y d2x d2y drone_eta".split()
 MAX_ACTIONS = 256
-RULES = {"scenario_limit": MAX_ACTIONS, "state_fields": FIELDS + ["map"],
+MAX_LINE_BYTES = 16384
+RULES = {"max_line_bytes": MAX_LINE_BYTES, "scenario_limit": MAX_ACTIONS, "state_fields": FIELDS + ["map"],
     "dimensions": [15, 9],
     "drone_eta": "turns until drones act without another pulse, zero after game over","version": 1, "actions": ACTIONS, "requests": [
     {"reset": 7}, {"act": "right"}, {"inspect": True}, {"describe": True},
@@ -67,10 +68,27 @@ def request(msg):
     return {"state": snapshot()}
 
 
-if __name__ == "__main__":
-    for line in sys.stdin:
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate key")
+    return fields
+
+
+def replies(stream):
+    while line := stream.readline(MAX_LINE_BYTES + 1):
+        if len(line) > MAX_LINE_BYTES:
+            # Discard the entire line, even if its tail looks like a command.
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(MAX_LINE_BYTES + 1)
+            yield {"error": "line too long"}
+            continue
         try:
-            reply = request(json.loads(line))
+            yield request(json.loads(line.decode("utf-8"), object_pairs_hook=unique_fields))
         except (ValueError, RecursionError):
-            reply = {"error": "invalid JSON"}
+            yield {"error": "invalid JSON"}
+
+
+if __name__ == "__main__":
+    for reply in replies(sys.stdin.buffer):
         print(json.dumps(reply, separators=(",", ":")), flush=True)

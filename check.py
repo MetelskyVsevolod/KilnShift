@@ -5,7 +5,7 @@ from shutil import which
 import subprocess
 import sys
 
-from agent import ACTIONS, FIELDS, RULES
+from agent import ACTIONS, FIELDS, RULES, MAX_LINE_BYTES
 
 def check_layouts():
     floor = "\n".join(["#"*15, "#@...***DD...E#", *(["#"*15]*7)]) + "\n"
@@ -166,6 +166,18 @@ assert replay(CASES[1])[-1]["state"]["status"] == "caught"
 pulse = replay(CASES[2])
 assert pulse[0]["state"]["map"][3][7] == "+" and pulse[-1]["state"]["map"][3][7] == "."
 assert pulse[11]["error"] == "blocked"
+# Reject duplicate operations and nested parameters without consuming a turn.
+malformed = [
+    b'{"act":"down","act":"wait"}',
+    b'{"scenario":{"seed":0,"seed":7,"actions":[]}}',
+    b'\xff',
+    b' ' * (MAX_LINE_BYTES * 3) + b'{"act":"down"}',
+]
+stream = b"\n".join([b'{"act":"down"}', *malformed, b'{"inspect":true}'])
+responses = subprocess.check_output([sys.executable, "agent.py"], input=stream).splitlines()
+first, *errors, last = map(json.loads, responses)
+assert first == last and first["state"]["turn"] == 1
+assert [x["error"] for x in errors] == ["invalid JSON"]*3 + ["line too long"]
 bad = subprocess.check_output([sys.executable, "agent.py"],
     input='bad\n{"act":"fly"}\n{"reset":-1}\n{"inspect":true}\n', text=True)
 results = list(map(json.loads, bad.splitlines()))

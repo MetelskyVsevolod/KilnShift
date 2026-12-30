@@ -101,3 +101,10 @@ so keep a successful replay for each room.
 ビルド前に RivetStep を engine.rev のコミットに合わせてください。
 マップの形式、配置数、開始地点から各電池と出口への経路を検証します。
 行と列は1から始まります。木箱は破壊可能として扱い、敵の動きは考慮しません。
+
+Agent input uses UTF-8 and a 16,384-byte limit per line including its newline.
+Duplicate JSON fields, malformed UTF-8 and oversized commands are rejected
+without changing the simulation. The next line starts a fresh request.
+
+入力は UTF-8 で改行を含めて1行16,384バイトまでです。キーの重複、文字コードの
+誤り、長すぎる入力は状態を変えずに拒否し、次の行から処理を続けます。
