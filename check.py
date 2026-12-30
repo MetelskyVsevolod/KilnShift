@@ -27,8 +27,8 @@ WIN = "DDRRRDDRRRRRRRRUULLUULRRRR"
 CASES = [WIN, "W"*40, "ULDDRRRRRPPWWWWWP", "P" + "URLDW"*10]
 
 
-def replay(route):
-    commands = [{"reset": 7}] + [{"act": ACTIONS["URDLWP".index(k)]} for k in route]
+def replay(route, seed=7):
+    commands = [{"reset": seed}] + [{"act": ACTIONS["URDLWP".index(k)]} for k in route]
     output = subprocess.check_output([sys.executable, "agent.py"],
                                      input="".join(json.dumps(c)+"\n" for c in commands), text=True)
     frames = [json.loads(line) for line in output.splitlines()]
@@ -93,6 +93,33 @@ def web_test():
         for key in ["ArrowDown","ArrowDown","ArrowRight","ArrowRight"]:
             page.keyboard.press(key)
         assert page.evaluate("pickups.length === 2 && sparks.events.length === 0")
+        # Invalid edits must not trigger shortcuts or replace a live run.
+        page.click("#seedSummary")
+        before = page.inner_text("#time")
+        page.fill("#seedInput", "")
+        page.locator("#seedInput").press_sequentially("wasdr.")
+        page.click("#seedStart")
+        assert page.inner_text("#time") == before
+        assert "整数" in page.inner_text("#seedError")
+        for invalid in ["", "-1", "4294967296", "1e2", "1.5"]:
+            page.fill("#seedInput", invalid)
+            page.press("#seedInput", "Enter")
+            assert page.inner_text("#time") == before and page.inner_text("#seedError")
+        for seed in [0, 4294967295, 7]:
+            if not page.locator("#scenario").evaluate("node => node.open"):
+                page.click("#seedSummary")
+            page.fill("#seedInput", str(seed))
+            page.click("#seedStart")
+            assert page.inner_text("#seedSummary") == "シード値 · " + str(seed)
+            for key in ["Space", "ArrowDown"]:
+                assert page.inner_text("#time") == "ターン 0"
+                rows = page.evaluate("""Array.from({length:9},(_,y)=>Array.from({length:15},
+                    (_,x)=>String.fromCharCode(api.tile(x,y))).join(''))""")
+                assert rows == replay("", seed)[0]["state"]["map"]
+                page.keyboard.press(key)
+                assert page.inner_text("#time") == "ターン 1"
+                page.click("#restart")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors, errors
         browser.close()
         print("All four native and browser traces match. Japanese narrow layout passed.")

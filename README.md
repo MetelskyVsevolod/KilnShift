@@ -1,7 +1,14 @@
 # KilnShift
 A turn-based foundry escape built on RivetStep. Recover the three amber cells and reach the top-right exit. Red drones advance on even turns. If they would step onto you, they damage your suit instead. A pulse stops the next drone advance and breaks crates within two orthogonal steps. It takes five subsequent turns to recharge.
 
-**Play** with arrows or WASD, Space to pulse, period to wait and R to restart. Tap the on-screen buttons on mobile. This prototype contains one room. The offline page uses seed 7. The seed changes crate placement in the native simulation.
+**Play** with arrows or WASD, Space to pulse, period to wait and R to restart. Tap the on-screen buttons on mobile. This prototype contains one room. The browser starts with seed 7. Open **Scenario seed** below the controls,
+enter a decimal integer from 0 to 4294967295 and select **Start scenario**.
+Restart keeps that seed. Reloading restores 7. The same seed in the JSON agent
+reproduces the initial crate layout.
+
+操作ボタンの下の「シード値」を開き、0〜4294967295 の整数を入力して
+「開始」を押します。再開始では同じ値を使い、ページを再読み込みすると
+初期値の 7 に戻ります。エージェントでも同じ木箱の配置を再現できます。
 
 ## Build and verify
 Use Linux with Python 3.10+ and a C++20 compiler. Place RivetStep and KilnShift side by side. The tested engine commit is recorded in `engine.rev`. Set `RIVET_ROOT` to try a different checkout.

@@ -10,14 +10,21 @@ button{font:inherit;color:inherit;padding:10px 12px;min-height:44px;border:1px s
 button:hover,button:focus-visible{background:#385356}#pulse{background:#80ecd8;color:#0e2421}#pulse:disabled{background:#607373}
 .row{padding:10px 0;font-size:clamp(12px,2vw,17px)}#result{color:#ffe3a8;min-height:1.5em}#pad{display:flex;gap:4px}#pad button{min-width:44px}
 @media(max-width:560px){p{font-size:14px}small{display:none}footer{justify-content:center}}
+summary{cursor:pointer;color:#ffca70;padding:12px 0;min-height:44px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#seedInput{font:inherit;font-size:16px;color:inherit;background:#172429;padding:10px;width:12em;max-width:100%;border:1px solid #627174;min-height:44px}
+#seedError{color:#ffab9b}
 </style>
 <main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><input id="level" type="range" min="0" max="100" value="70" style="width:84px"><button id="sound" aria-pressed="false"></button><button id="lang">日本語</button></header>
 <p id="guide"></p>
-<canvas width="480" height="288" aria-label="Foundry floor"></canvas>
+<canvas tabindex="-1" width="480" height="288" aria-label="Foundry floor"></canvas>
 <div class="row"><b id="power"></b><span id="health"></span><span id="time"></span></div>
 <footer><div id="pad"><button>←</button><button>↑</button><button>↓</button><button>→</button></div>
 <button id="pulse"></button><button id="wait"></button><button id="restart"></button></footer>
-<p role="status" id="result"></p></main>
+<p role="status" id="result"></p>
+<details id="scenario"><summary id="seedSummary"></summary>
+<form id="seedForm"><input id="seedInput" inputmode="numeric" value="7" aria-describedby="seedError">
+<button id="seedStart" type="submit"></button><span id="seedError" role="alert"></span></form></details></main>
 <script>
 RIVET_PRESENTATION
 
@@ -131,6 +138,9 @@ function draw(){
  el('guide').textContent=t('Collect 3 amber cells and reach the top-right exit. Drones chase every second turn. Pulse breaks nearby crates and stalls drones.','電池を3個集めて右上の出口へ。ドローンは2ターンごとに追跡。パルスで近くの木箱を壊し、敵を一時停止。');
  el('power').textContent=t('CELLS ','電池 ')+s(1)+'/3';
  el('health').textContent=t('SUIT ','耐久 ')+s(2)+'/3';
+ el('seedSummary').textContent=t('Scenario seed · ','シード値 · ')+seed;
+ el('seedInput').setAttribute('aria-label',t('Scenario seed','シード値'));
+ el('seedStart').textContent=t('Start scenario','開始');
  el('time').textContent=t('TURN ','ターン ')+s(0);
  el('pulse').disabled=!!s(3)||!!s(4);
  el('pulse').textContent=t('Pulse','パルス')+(s(3)?' '+s(3):'');
@@ -158,10 +168,29 @@ el('sound').disabled=!globalThis.AudioContext;
 el('sound').onclick=()=>{audio.enable(!audio.enabled);audio.play(340,560,.13,'sine','ui');draw()};
 function restart(){api.reset(seed);blocked=false;sparks.events.length=0;
  origin=Array.from({length:11},(_,i)=>s(i));started=pulseAt=hitAt=-Infinity;rebuild();draw()}
-el('lang').onclick=()=>{ja=!ja;draw()};
+el('lang').onclick=()=>{ja=!ja;draw();if(el('seedError').textContent)seedError()};
 document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move([3,0,2,1][i]));
 el('pulse').onclick=()=>move(5);el('wait').onclick=()=>move(4);el('restart').onclick=restart;
+const seedInput=el('seedInput');
+function seedError(){
+ el('seedError').textContent=t('Use a whole number from 0 to 4294967295.','0〜4294967295の整数を入力してください。');
+}
+seedInput.oninput=()=>{el('seedError').textContent=''};
+el('seedForm').onsubmit=e=>{
+ e.preventDefault();
+ const raw=seedInput.value.trim();
+ if(!/^[0-9]{1,10}$/.test(raw)||Number(raw)>4294967295){
+  seedError();seedInput.focus();return
+ }
+ seed=Number(raw);
+ seedInput.value=String(seed);
+ el('seedError').textContent='';
+ el('scenario').open=false;
+ canvas.focus();
+ restart()
+};
 onkeydown=e=>{
+ if(e.target.closest?.('#seedForm') || (e.target===el('seedSummary') && e.key===' '))return;
  if(e.target===el("level") && e.key.startsWith("Arrow"))return;
  if(e.target===el("sound") && e.key===" ")return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
