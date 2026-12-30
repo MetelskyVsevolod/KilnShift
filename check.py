@@ -77,6 +77,33 @@ def web_test():
         print("All four native and browser traces match. Japanese narrow layout passed.")
 
 
+def scenario_test():
+    commands = [{"describe": True}]
+    for route in CASES:
+        actions = [ACTIONS["URDLWP".index(k)] for k in route]
+        commands.append({"scenario": {"seed": 7, "actions": actions}})
+    commands.append({"scenario": {"seed": 2**32-1, "actions": ["down"]}})
+    for seed, actions in [(False, []), (2**32, []), (1, ["wait"]*257), (7, ["up", "fly"])]:
+        commands.extend([{"scenario": {"seed": seed, "actions": actions}}, {"inspect": True}])
+    commands.extend([{"reset": 2**32-1}, {"act": "down"}])
+    output = subprocess.check_output([sys.executable, "agent.py"], text=True,
+        input="".join(json.dumps(c)+"\n" for c in commands))
+    replies = iter(map(json.loads, output.splitlines()))
+    info = next(replies)
+    assert info["scenario_limit"] == 256 and info["state_fields"] == FIELDS + ["map"]
+    for route in CASES:
+        frames = replay(route)
+        blocked = [i for i, f in enumerate(frames[1:]) if "error" in f]
+        assert next(replies) == {"state": frames[-1]["state"], "blocked": blocked, "seed": 7}
+    saved = next(replies)["state"]
+    for _ in range(4):
+        assert "error" in next(replies) and next(replies)["state"] == saved
+    assert next(replies)["state"]["turn"] == 0
+    assert next(replies)["state"] == saved
+    print("Seeded scenarios match individual actions and invalid requests preserve state.")
+
+
+scenario_test()
 win = replay(WIN)
 assert win == replay(WIN)
 assert win[-1]["state"]["status"] == "escaped" and win[-1]["state"]["hp"] == 3

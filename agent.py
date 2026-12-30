@@ -6,8 +6,11 @@ import sys
 
 ACTIONS = ["up", "right", "down", "left", "wait", "pulse"]
 FIELDS = "turn cores hp cooldown status x y d1x d1y d2x d2y".split()
-RULES = {"version": 1, "actions": ACTIONS, "requests": [
-    {"reset": 7}, {"act": "right"}, {"inspect": True}, {"describe": True}],
+MAX_ACTIONS = 256
+RULES = {"scenario_limit": MAX_ACTIONS, "state_fields": FIELDS + ["map"],
+    "dimensions": [15, 9],"version": 1, "actions": ACTIONS, "requests": [
+    {"reset": 7}, {"act": "right"}, {"inspect": True}, {"describe": True},
+    {"scenario": {"seed": 7, "actions": ["down", "pulse"]}}],
     "tiles": {"#": "wall", ".": "floor", "+": "crate", "*": "core", "E": "exit"},
     "status": ["playing", "escaped", "caught"], "origin": "top left", "seed": "uint32"}
 lib = ctypes.CDLL(str(Path(__file__).resolve().parent / "build/game.so"))
@@ -23,13 +26,37 @@ def snapshot():
     return data
 
 
+def valid_seed(value):
+    return type(value) is int and 0 <= value < 2**32
+
+
+def scenario(value):
+    # Validate every input before replacing the current run.
+    if not isinstance(value, dict) or set(value) != {"seed", "actions"}:
+        return {"error": "expected seed and actions"}
+    actions = value["actions"]
+    if not valid_seed(value["seed"]) or not isinstance(actions, list) or len(actions) > MAX_ACTIONS:
+        return {"error": "invalid seed or action list"}
+    for index, action in enumerate(actions):
+        if action not in ACTIONS:
+            return {"error": "unknown action", "index": index}
+    lib.reset(value["seed"])
+    blocked = []
+    for index, action in enumerate(actions):
+        if not lib.act(ACTIONS.index(action)):
+            blocked.append(index)
+    return {"state": snapshot(), "blocked": blocked, "seed": value["seed"]}
+
+
 def request(msg):
     if not isinstance(msg, dict) or len(msg) != 1:
         return {"error": "one command required"}
     op, value = next(iter(msg.items()))
     if op == "describe" and value is True:
         return RULES
-    if op == "reset" and type(value) is int and 0 <= value < 2**32:
+    if op == "scenario":
+        return scenario(value)
+    if op == "reset" and valid_seed(value):
         lib.reset(value)
     elif op == "act" and value in ACTIONS:
         if not lib.act(ACTIONS.index(value)):

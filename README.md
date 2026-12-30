@@ -53,3 +53,20 @@ Reduced motion skips both. The game uses RivetStep's small browser adapter only.
 The optional WebGL lab is a separate download.
 
 上部のスライダーで音量を調整できます。スライダーの操作ではターンは進みません。
+
+### Reproducible agent scenarios / シナリオの再現
+
+Send one JSON line to reset and run up to 256 actions. Use `{"describe":true}`
+to discover the limit, map dimensions, state fields and accepted actions.
+
+```json
+{"scenario":{"seed":7,"actions":["up","down","pulse","wait"]}}
+```
+
+The reply includes the seed, final state and zero-based blocked input indices
+(`[0]` here). Inputs after escape or defeat also count as blocked. Continue
+from that state with `act`. Invalid scenarios leave the current run intact.
+
+シードと最大256件の操作を一括で指定できます。応答には最終状態と、
+実行できなかった操作の番号（0始まり）が含まれます。不正な入力では
+現在の状態を維持し、成功後はそのまま操作を続けられます。
