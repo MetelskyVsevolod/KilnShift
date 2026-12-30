@@ -151,6 +151,31 @@ def scenario_test():
     print("Seeded scenarios match individual actions and invalid requests preserve state.")
 
 
+def check_legal():
+    commands = []
+    prefixes = ["", "P", "DDRRR", "W"*40, WIN]
+    for route in prefixes:
+        setup = {"scenario": {"seed": 7, "actions": [ACTIONS["URDLWP".index(k)] for k in route]}}
+        commands.extend([setup, {"legal": True}, {"inspect": True}])
+        for action in ACTIONS:
+            commands.extend([setup, {"act": action}])
+    output = subprocess.check_output([sys.executable, "agent.py"], text=True,
+        input="".join(json.dumps(c)+"\n" for c in commands))
+    replies = iter(map(json.loads, output.splitlines()))
+    for route in prefixes:
+        state = next(replies)["state"]
+        legal = next(replies)["legal"]
+        assert next(replies)["state"] == state
+        if not route:
+            assert legal == ["right", "down", "wait", "pulse"]
+        if state["status"] != "playing":
+            assert legal == []
+        for action in ACTIONS:
+            assert next(replies)["state"] == state
+            assert ("error" not in next(replies)) == (action in legal)
+
+
+check_legal()
 # A pulse on an even turn skips that phase. On an odd turn it skips the next.
 for route, expected in [("WPUWW", [2,1,2,2,1,2]), ("PWWW", [2,3,2,1,2])]:
     states = [frame["state"] for frame in replay(route)]

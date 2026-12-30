@@ -108,3 +108,9 @@ without changing the simulation. The next line starts a fresh request.
 
 入力は UTF-8 で改行を含めて1行16,384バイトまでです。キーの重複、文字コードの
 誤り、長すぎる入力は状態を変えずに拒否し、次の行から処理を続けます。
+
+Send `{"legal":true}` to list actions the C++ simulation would accept right now.
+The query consumes no turn. After escape or defeat the list is empty.
+
+`{"legal":true}` はターンを進めず、現在実行できる操作を返します。
+脱出後または敗北後は空のリストを返します。

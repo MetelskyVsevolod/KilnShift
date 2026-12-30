@@ -53,18 +53,22 @@ void reset(unsigned seed) {
     }
 }
 // 0..3 cardinal movement, 4 wait, 5 pulse. Invalid actions never spend a turn.
-int act(int action) {
+int can_act(int action) {
   if (status || action < 0 || action > 5)
     return 0;
-  if (action < 4) {
-    Cell dest = player + directions[action];
-    if (!open(dest) || dest == drones[0] || dest == drones[1])
-      return 0;
-    player = dest;
-  }
+  if (action == 5)
+    return cooldown == 0;
+  if (action == 4)
+    return 1;
+  Cell dest = player + directions[action];
+  return open(dest) && dest != drones[0] && dest != drones[1];
+}
+int act(int action) {
+  if (!can_act(action))
+    return 0;
+  if (action < 4)
+    player = player + directions[action];
   if (action == 5) {
-    if (cooldown)
-      return 0;
     cooldown = 5;
     for (int y = 0; y < H; y++)
       for (int x = 0; x < W; x++) {

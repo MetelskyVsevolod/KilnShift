@@ -11,7 +11,7 @@ MAX_LINE_BYTES = 16384
 RULES = {"max_line_bytes": MAX_LINE_BYTES, "scenario_limit": MAX_ACTIONS, "state_fields": FIELDS + ["map"],
     "dimensions": [15, 9],
     "drone_eta": "turns until drones act without another pulse, zero after game over","version": 1, "actions": ACTIONS, "requests": [
-    {"reset": 7}, {"act": "right"}, {"inspect": True}, {"describe": True},
+    {"reset": 7}, {"act": "right"}, {"inspect": True}, {"legal": True}, {"describe": True},
     {"scenario": {"seed": 7, "actions": ["down", "pulse"]}}],
     "tiles": {"#": "wall", ".": "floor", "+": "crate", "*": "core", "E": "exit"},
     "status": ["playing", "escaped", "caught"], "origin": "top left", "seed": "uint32"}
@@ -56,6 +56,8 @@ def request(msg):
     op, value = next(iter(msg.items()))
     if op == "describe" and value is True:
         return RULES
+    if op == "legal" and value is True:
+        return {"legal": [name for i, name in enumerate(ACTIONS) if lib.can_act(i)]}
     if op == "scenario":
         return scenario(value)
     if op == "reset" and valid_seed(value):
