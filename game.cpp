@@ -104,6 +104,16 @@ int act(int action) {
   return 1;
 }
 int read_state(int key) {
+  if (key == 12) {
+    // Waiting keeps the player stationary. Only adjacent drones can hit.
+    if (drone_eta() != 1)
+      return 0;
+    int hits = 0;
+    for (Cell drone : drones)
+      if (drone.distance(player) == 1 && hits < hp)
+        ++hits;
+    return hits;
+  }
   if (key == 11)
     return drone_eta();
   const int fields[] = {turn,        cores,       hp,         cooldown,

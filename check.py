@@ -57,13 +57,15 @@ def web_test():
                     page.keyboard.press(dict(U="ArrowUp", D="ArrowDown", L="ArrowLeft",
                                              R="ArrowRight", W=".", P="Space")[key])
                 values, tiles = page.evaluate("""() => [
-                  Array.from({length:12},(_,i)=>api.read_state(i)),
+                  Array.from({length:13},(_,i)=>api.read_state(i)),
                   Array.from({length:9},(_,y)=>Array.from({length:15},(_,x)=>
                     String.fromCharCode(api.tile(x,y))).join(''))]""")
                 state = dict(zip(FIELDS, values))
                 state["status"] = RULES["status"][state["status"]]
                 state["map"] = tiles
                 assert state == frame["state"], (key, state, frame)
+                damage = state["wait_damage"]
+                assert page.inner_text("#wait") == ("Wait −" + str(damage) if damage else "Wait")
         page.click("#restart")
         for key in [".", "Space", "."]:
             page.keyboard.press(key)
@@ -222,6 +224,14 @@ def check_legal():
 
 
 check_legal()
+# Forecast against actual wait inputs, including lethal hits and terminal frames.
+for prefix in ("", "DDRRR", "DDRRRP"):
+    states = [f["state"] for f in replay(prefix + "W"*45)][len(prefix):]
+    assert any(s["wait_damage"] for s in states)
+    for before, after in zip(states, states[1:]):
+        assert before["wait_damage"] == before["hp"] - after["hp"]
+    assert states[-1]["status"] == "caught" and states[-1]["wait_damage"] == 0
+
 # A pulse on an even turn skips that phase. On an odd turn it skips the next.
 for route, expected in [("WPUWW", [2,1,2,2,1,2]), ("PWWW", [2,3,2,1,2])]:
     states = [frame["state"] for frame in replay(route)]

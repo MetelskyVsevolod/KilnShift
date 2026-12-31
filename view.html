@@ -172,7 +172,10 @@ function draw(){
  el('time').textContent=t('TURN ','ターン ')+s(0);
  el('pulse').disabled=!!s(3)||!!s(4);
  el('pulse').textContent=t('Pulse','パルス')+(s(3)?' '+s(3):'');
- el('wait').textContent=t('Wait','待機');el('restart').textContent=t('Restart','再開始');
+ const damage=s(12);
+ el('wait').textContent=t('Wait','待機')+(damage?' −'+damage:'');
+ el('wait').setAttribute('aria-label',damage?t('Wait and lose '+damage+(damage===1?' suit point':' suit points'),'待機すると耐久が'+damage+'減少'):t('Wait','待機'));
+ el('restart').textContent=t('Restart','再開始');
  el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?t('Blocked. No turn spent.','移動不可。ターンは進みません。'):s(11)===1?t('Drones act next turn!','次のターンに敵が行動します！'):s(3)>=4?t('Drones act in '+s(11)+' turns','敵の行動まであと'+s(11)+'ターン'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
 }
 function move(n){

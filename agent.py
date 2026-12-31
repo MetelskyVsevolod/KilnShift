@@ -5,11 +5,12 @@ from pathlib import Path
 import sys
 
 ACTIONS = ["up", "right", "down", "left", "wait", "pulse"]
-FIELDS = "turn cores hp cooldown status x y d1x d1y d2x d2y drone_eta".split()
+FIELDS = "turn cores hp cooldown status x y d1x d1y d2x d2y drone_eta wait_damage".split()
 MAX_ACTIONS = 256
 MAX_LINE_BYTES = 16384
 RULES = {"max_line_bytes": MAX_LINE_BYTES, "scenario_limit": MAX_ACTIONS, "state_fields": FIELDS + ["map"],
     "dimensions": [15, 9],
+    "wait_damage": "suit points lost if waiting now, zero after game over",
     "drone_eta": "turns until drones act without another pulse, zero after game over","version": 1, "actions": ACTIONS, "requests": [
     {"reset": 7}, {"act": "right"}, {"inspect": True}, {"legal": True}, {"describe": True},
     {"trace": {"seed": 7, "actions": ["up", "down"]}},

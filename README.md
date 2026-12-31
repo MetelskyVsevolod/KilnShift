@@ -141,3 +141,10 @@ and accepts up to 256 inputs. Use `scenario` for a smaller final-state reply.
 各入力後の状態が順番に入ります。無効な移動では直前の状態が繰り返され、
 `blocked` に入力番号（0始まり）が入ります。`scenario` と同様、最大256件の
 入力を検証してから現在のプレイを置き換えます。
+
+**Wait −1** means waiting now costs one suit point. The number on Wait
+shows immediate damage only. Agents can read the same forecast in
+`wait_damage` (zero for a safe wait or a finished run).
+
+「待機 −1」は今待機すると耐久が1減ることを示します。表示は次の1ターン分です。
+エージェントは `wait_damage` で同じ値を取得できます。安全な場合や終了後は0です。
