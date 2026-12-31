@@ -12,6 +12,7 @@ RULES = {"max_line_bytes": MAX_LINE_BYTES, "scenario_limit": MAX_ACTIONS, "state
     "dimensions": [15, 9],
     "drone_eta": "turns until drones act without another pulse, zero after game over","version": 1, "actions": ACTIONS, "requests": [
     {"reset": 7}, {"act": "right"}, {"inspect": True}, {"legal": True}, {"describe": True},
+    {"trace": {"seed": 7, "actions": ["up", "down"]}},
     {"scenario": {"seed": 7, "actions": ["down", "pulse"]}}],
     "tiles": {"#": "wall", ".": "floor", "+": "crate", "*": "core", "E": "exit"},
     "status": ["playing", "escaped", "caught"], "origin": "top left", "seed": "uint32"}
@@ -32,7 +33,7 @@ def valid_seed(value):
     return type(value) is int and 0 <= value < 2**32
 
 
-def scenario(value):
+def scenario(value, trace=False):
     # Validate every input before replacing the current run.
     if not isinstance(value, dict) or set(value) != {"seed", "actions"}:
         return {"error": "expected seed and actions"}
@@ -43,10 +44,15 @@ def scenario(value):
         if action not in ACTIONS:
             return {"error": "unknown action", "index": index}
     lib.reset(value["seed"])
+    frames = [snapshot()] if trace else []
     blocked = []
     for index, action in enumerate(actions):
         if not lib.act(ACTIONS.index(action)):
             blocked.append(index)
+        if trace:
+            frames.append(snapshot())
+    if trace:
+        return {"frames": frames, "blocked": blocked, "seed": value["seed"]}
     return {"state": snapshot(), "blocked": blocked, "seed": value["seed"]}
 
 
@@ -58,8 +64,8 @@ def request(msg):
         return RULES
     if op == "legal" and value is True:
         return {"legal": [name for i, name in enumerate(ACTIONS) if lib.can_act(i)]}
-    if op == "scenario":
-        return scenario(value)
+    if op in ("scenario", "trace"):
+        return scenario(value, trace=op == "trace")
     if op == "reset" and valid_seed(value):
         lib.reset(value)
     elif op == "act" and value in ACTIONS:

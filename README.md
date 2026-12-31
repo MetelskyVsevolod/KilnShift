@@ -128,3 +128,16 @@ not prevent changing either setting during play.
 
 ブラウザで保存できる場合は言語と音量を記憶します。効果音は毎回オフで
 始まります。保存できない場合でもプレイ中の設定変更は可能です。
+
+### Compare a replay frame by frame
+
+Send `{"trace":{"seed":7,"actions":["up","down"]}}` for a reset snapshot
+followed by one snapshot per input in `frames`. Compare input i against frames
+i and i+1. Blocked inputs repeat the previous frame and appear in the zero-based
+`blocked` list. Like `scenario`, this replaces the active run after validation
+and accepts up to 256 inputs. Use `scenario` for a smaller final-state reply.
+
+`{"trace":{"seed":7,"actions":["up","down"]}}` を送ると、`frames` に初期状態と
+各入力後の状態が順番に入ります。無効な移動では直前の状態が繰り返され、
+`blocked` に入力番号（0始まり）が入ります。`scenario` と同様、最大256件の
+入力を検証してから現在のプレイを置き換えます。

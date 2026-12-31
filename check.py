@@ -180,6 +180,23 @@ def scenario_test():
     print("Seeded scenarios match individual actions and invalid requests preserve state.")
 
 
+def check_trace():
+    for seed, route in [(7, WIN + "W"), (7, "W"*40), (0, ""), (2**32-1, "PULD"*64)]:
+        actions = [ACTIONS["URDLWP".index(k)] for k in route]
+        commands = [{"trace": {"seed": seed, "actions": actions}},
+                    {"trace": {"seed": 1, "actions": ["right", "bad"]}}, {"inspect": True}]
+        lines = subprocess.check_output([sys.executable, "agent.py"], text=True,
+            input="".join(json.dumps(c)+"\n" for c in commands))
+        trace, error, current = map(json.loads, lines.splitlines())
+        frames = replay(route, seed)
+        assert trace["seed"] == seed and trace["frames"] == [f["state"] for f in frames]
+        assert trace["blocked"] == [i for i, f in enumerate(frames[1:]) if "error" in f]
+        assert error["index"] == 1 and current["state"] == frames[-1]["state"]
+
+
+check_trace()
+
+
 def check_legal():
     commands = []
     prefixes = ["", "P", "DDRRR", "W"*40, WIN]
