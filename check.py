@@ -50,8 +50,21 @@ def web_test():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.context.set_offline(True)
         page.set_content(Path("build/play.html").read_text())
+        # Space activates a focused control and only pulses on the playing field.
+        page.press("#wait", "Space")
+        assert page.evaluate("s(0)===1 && s(3)===0")
+        page.press("#lang", "Space")
+        assert page.evaluate("ja && s(0)===1")
+        page.press("#lang", "Space")
+        page.press("#restart", "Space")
+        assert page.evaluate("!ja && s(0)===0")
+        page.press("#pad button:last-child", "Space")
+        assert page.evaluate("s(5)===2 && s(3)===0")
+        page.press("canvas", "Space")
+        assert page.evaluate("s(3)===5")
         for route in CASES:
             page.click("#restart")
+            page.focus("canvas")
             for key, frame in zip("_" + route, replay(route)):
                 if key != "_":
                     page.keyboard.press(dict(U="ArrowUp", D="ArrowDown", L="ArrowLeft",
@@ -67,6 +80,7 @@ def web_test():
                 damage = state["wait_damage"]
                 assert page.inner_text("#wait") == ("Wait −" + str(damage) if damage else "Wait")
         page.click("#restart")
+        page.focus("canvas")
         for key in [".", "Space", "."]:
             page.keyboard.press(key)
         assert page.inner_text("#result") == "Drones act next turn!"

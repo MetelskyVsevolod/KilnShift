@@ -17,7 +17,7 @@ form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 </style>
 <main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><input id="level" type="range" min="0" max="100" value="70" style="width:84px"><button id="sound" aria-pressed="false"></button><button id="lang">日本語</button></header>
 <p id="guide"></p>
-<canvas tabindex="-1" width="480" height="288" aria-label="Foundry floor"></canvas>
+<canvas tabindex="0" width="480" height="288" aria-label="Foundry floor"></canvas>
 <div class="row"><b id="power"></b><span id="health"></span><span id="time"></span></div>
 <footer><div id="pad"><button>←</button><button>↑</button><button>↓</button><button>→</button></div>
 <button id="pulse"></button><button id="wait"></button><button id="restart"></button></footer>
@@ -364,7 +364,7 @@ el('seedForm').onsubmit=e=>{
 onkeydown=e=>{
  if(e.target.closest?.('#seedForm') || (e.target.tagName==='SUMMARY' && e.key===' '))return;
  if(e.target===el("level") && e.key.startsWith("Arrow"))return;
- if(e.target===el("sound") && e.key===" ")return;
+ if(e.key===" " && e.target.matches?.("button,input"))return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
  let k=e.key.toLowerCase(),n={arrowup:0,w:0,arrowright:1,d:1,arrowdown:2,s:2,arrowleft:3,a:3,'.':4,' ':5}[k];
  if(typeof n==='number'){e.preventDefault();move(n)}

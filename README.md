@@ -148,3 +148,8 @@ shows immediate damage only. Agents can read the same forecast in
 
 「待機 −1」は今待機すると耐久が1減ることを示します。表示は次の1ターン分です。
 エージェントは `wait_damage` で同じ値を取得できます。安全な場合や終了後は0です。
+
+Tab to the foundry floor to use Space for Pulse. On a focused button,
+Space activates that button instead.
+Tab キーでゲーム画面に移動するとスペースキーでパルスを使えます。
+ボタンにフォーカスがあるときは、そのボタンを実行します。
