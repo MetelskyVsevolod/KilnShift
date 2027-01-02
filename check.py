@@ -62,6 +62,19 @@ def web_test():
         assert page.evaluate("s(5)===2 && s(3)===0")
         page.press("canvas", "Space")
         assert page.evaluate("s(3)===5")
+        for route, reason, label in [("U", "wall", "Wall"), ("PP", "charging", "Pulse charging: 5"),
+                                     ("DDRRRRRR", "crate", "Crate"), ("DDRDD", "drone", "A drone")]:
+            frames = replay(route)
+            assert frames[-1]["reason"] == reason and frames[-1]["state"] == frames[-2]["state"]
+            page.click("#restart")
+            page.focus("canvas")
+            for key in route:
+                page.keyboard.press(dict(U="ArrowUp", D="ArrowDown", R="ArrowRight", P="Space")[key])
+            assert page.inner_text("#result").startswith(label), page.inner_text("#result")
+            assert page.evaluate("s(0)") == frames[-2]["state"]["turn"]
+        page.click("#lang")
+        assert "ドローンがいます" in page.inner_text("#result")
+        page.click("#lang")
         for route in CASES:
             page.click("#restart")
             page.focus("canvas")
@@ -277,7 +290,8 @@ assert win[-1]["state"]["status"] == "escaped" and win[-1]["state"]["hp"] == 3
 assert replay(CASES[1])[-1]["state"]["status"] == "caught"
 pulse = replay(CASES[2])
 assert pulse[0]["state"]["map"][3][7] == "+" and pulse[-1]["state"]["map"][3][7] == "."
-assert pulse[11]["error"] == "blocked"
+assert pulse[11]["error"] == "blocked" and pulse[11]["reason"] == "charging"
+assert replay(WIN+"W")[-1]["reason"] == "finished"
 # Reject duplicate operations and nested parameters without consuming a turn.
 malformed = [
     b'{"act":"down","act":"wait"}',

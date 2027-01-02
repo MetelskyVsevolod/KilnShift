@@ -24,7 +24,7 @@ flags = [*common, "-O2", "-g0", "-Ibuild", "game.cpp"]
 subprocess.run([compiler, *flags, "-fPIC", "-shared", "-o", "build/game.so"], check=True)
 if "--web" in sys.argv:
     subprocess.run([os.environ.get("ZIG","zig"), "c++", "-target", "wasm32-freestanding", "-nostdlib", "-s",
-                    "-fno-exceptions", "-fno-rtti", "-Wl,--no-entry", "-Wl,--export=act", "-Wl,--export=reset", "-Wl,--export=read_state", "-Wl,--export=tile", *flags,
+                    "-fno-exceptions", "-fno-rtti", "-Wl,--no-entry", "-Wl,--export=act", "-Wl,--export=block_reason", "-Wl,--export=reset", "-Wl,--export=read_state", "-Wl,--export=tile", *flags,
                     "-o", "build/game.wasm"], check=True)
     blob = base64.b64encode(Path("build/game.wasm").read_bytes()).decode()
     adapter = (engine / "web/presentation.js").read_text()

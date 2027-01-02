@@ -53,16 +53,23 @@ void reset(unsigned seed) {
     }
 }
 // 0..3 cardinal movement, 4 wait, 5 pulse. Invalid actions never spend a turn.
-int can_act(int action) {
-  if (status || action < 0 || action > 5)
-    return 0;
+// Stable reason codes shared by the browser and the native agent.
+enum Block { allowed, wall, crate, drone, charging, finished, invalid };
+int block_reason(int action) {
+  if (action < 0 || action > 5)
+    return invalid;
+  if (status)
+    return finished;
   if (action == 5)
-    return cooldown == 0;
+    return cooldown ? charging : allowed;
   if (action == 4)
-    return 1;
+    return allowed;
   Cell dest = player + directions[action];
-  return open(dest) && dest != drones[0] && dest != drones[1];
+  if (!open(dest))
+    return board.get(dest) == '+' ? crate : wall;
+  return dest == drones[0] || dest == drones[1] ? drone : allowed;
 }
+int can_act(int action) { return block_reason(action) == allowed; }
 int act(int action) {
   if (!can_act(action))
     return 0;

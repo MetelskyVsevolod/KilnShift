@@ -165,3 +165,14 @@ stops so a partial run cannot be mistaken for the current state.
 「agent.py 用リプレイ」で「JSON を選択」を押し、コピーした1行を同じ版の
 `python3 agent.py` に入力します。シード値と、移動できなかった操作も記録します。
 再開始で記録を消去します。256件を超えるとプレイは続きますが出力は停止します。
+
+### Blocked actions / 操作できない理由
+
+A rejected `act` still returns `"error":"blocked"` and the unchanged state.
+Read `reason` to distinguish a wall, crate, drone, charging pulse or finished
+run. The browser explains the obstacle without advancing the turn.
+Use `{"describe":true}` for the reason names and `{"legal":true}` for alternatives.
+
+操作を拒否した場合はターンを進めず、変更前の状態と `reason` を返します。
+壁、木箱、ドローン、パルス充電中、ゲーム終了を区別できます。
+`{"legal":true}` で現在実行できる操作を確認できます。

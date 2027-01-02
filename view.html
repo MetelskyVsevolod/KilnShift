@@ -169,6 +169,11 @@ function showRun(){
   JSON.stringify({scenario:{seed,actions}});
 }
 el('selectRun').onclick=()=>{el('record').focus();el('record').select()};
+function blockedMessage(){
+ const reason=[null,t('Wall ahead.','壁があります。'),t('Crate ahead. Use Pulse nearby.','木箱です。近くでパルスを使えます。'),
+  t('A drone occupies that tile.','ドローンがいます。'),t('Pulse charging: '+s(3)+'.','パルス充電中。残り'+s(3)+'ターン。')];
+ return reason[blocked]+t(' No turn spent.','ターンは進みません。')
+}
 function draw(){
  showRun();
  describeFloor();
@@ -191,13 +196,13 @@ function draw(){
  el('wait').textContent=t('Wait','待機')+(damage?' −'+damage:'');
  el('wait').setAttribute('aria-label',damage?t('Wait and lose '+damage+(damage===1?' suit point':' suit points'),'待機すると耐久が'+damage+'減少'):t('Wait','待機'));
  el('restart').textContent=t('Restart','再開始');
- el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?t('Blocked. No turn spent.','移動不可。ターンは進みません。'):s(11)===1?t('Drones act next turn!','次のターンに敵が行動します！'):s(3)>=4?t('Drones act in '+s(11)+' turns','敵の行動まであと'+s(11)+'ターン'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
+ el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?blockedMessage():s(11)===1?t('Drones act next turn!','次のターンに敵が行動します！'):s(3)>=4?t('Drones act in '+s(11)+' turns','敵の行動まであと'+s(11)+'ターン'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
 }
 function move(n){
  if(actions.length<256)actions.push(names[n]);
  else overflow=true;
  const prev=Array.from({length:11},(_,i)=>s(i));
- blocked=!api.act(n);
+ blocked=api.act(n)?0:api.block_reason(n);
  if(blocked){audio.play(95,50,.07);draw();return}
  origin=prev;started=performance.now();pulseAt=hitAt=-Infinity;
  const burst=(color,options)=>{if(!reduced.matches)sparks.burst(s(5)*32+16,s(6)*32+16,color,started,options)};
