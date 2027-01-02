@@ -79,6 +79,22 @@ def web_test():
                 assert state == frame["state"], (key, state, frame)
                 damage = state["wait_damage"]
                 assert page.inner_text("#wait") == ("Wait −" + str(damage) if damage else "Wait")
+            # Paste each actual browser recording into the native agent.
+            line = page.input_value("#record")
+            assert json.loads(line)["scenario"]["actions"] == [ACTIONS["URDLWP".index(k)] for k in route]
+            result = subprocess.check_output([sys.executable, "agent.py"], input=line+"\n", text=True)
+            assert json.loads(result)["state"] == state
+        page.click("#exportTitle")
+        page.click("#selectRun")
+        assert page.evaluate("record.selectionEnd === record.value.length && record.selectionStart === 0")
+        before = page.input_value("#record")
+        page.press("#record", "r")
+        assert page.input_value("#record") == before
+        page.evaluate("restart(); for(let i=0;i<256;i++) move(0)")
+        assert len(json.loads(page.input_value("#record"))["scenario"]["actions"]) == 256
+        page.press("canvas", "ArrowUp")
+        assert page.is_disabled("#selectRun") and "Over 256" in page.input_value("#record")
+        page.click("#exportTitle")
         page.click("#restart")
         page.focus("canvas")
         for key in [".", "Space", "."]:
@@ -126,6 +142,7 @@ def web_test():
                 page.click("#seedSummary")
             page.fill("#seedInput", str(seed))
             page.click("#seedStart")
+            assert json.loads(page.input_value("#record")) == {"scenario": {"seed": seed, "actions": []}}
             assert page.inner_text("#seedSummary") == "シード値 · " + str(seed)
             for key in ["Space", "ArrowDown"]:
                 assert page.inner_text("#time") == "ターン 0"

@@ -14,6 +14,7 @@ summary{cursor:pointer;color:#ffca70;padding:12px 0;min-height:44px}
 form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #seedInput{font:inherit;font-size:16px;color:inherit;background:#172429;padding:10px;width:12em;max-width:100%;border:1px solid #627174;min-height:44px}
 #seedError{color:#ffab9b}
+#record{width:100%;display:block;background:#172429;color:inherit;border:1px solid #627174;padding:10px;font:14px/1.5 monospace}
 </style>
 <main><header><h1><i>///</i> KILNSHIFT</h1><small>FOUNDRY &nbsp; 07</small><input id="level" type="range" min="0" max="100" value="70" style="width:84px"><button id="sound" aria-pressed="false"></button><button id="lang">日本語</button></header>
 <p id="guide"></p>
@@ -27,7 +28,10 @@ form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 <button id="seedStart" type="submit"></button><span id="seedError" role="alert"></span></form></details>
 <details id="report"><summary id="reportTitle"></summary>
 <p id="surroundings" aria-live="polite" aria-atomic="true"></p>
-<p id="targets"></p></details></main>
+<p id="targets"></p></details>
+<details id="exportRun"><summary id="exportTitle"></summary>
+<textarea id="record" rows="3" readonly spellcheck="false" aria-labelledby="exportTitle"></textarea>
+<button id="selectRun"></button></details></main>
 <script>
 RIVET_PRESENTATION
 
@@ -155,7 +159,18 @@ function describeFloor(){
  el('targets').textContent=points.join(' · ')
 }
 el('report').ontoggle=describeFloor;
+const actions=[], names=['up','right','down','left','wait','pulse'];
+let overflow=false;
+function showRun(){
+ el('exportTitle').textContent=t('Replay for agent.py','agent.py 用リプレイ')+' · '+(overflow?'256+':actions.length+'/256');
+ el('selectRun').textContent=t('Select JSON','JSON を選択');
+ el('selectRun').disabled=overflow;
+ el('record').value=overflow?t('Over 256 inputs. Restart to record a new run.','入力が256件を超えました。再開始で新しく記録できます。'):
+  JSON.stringify({scenario:{seed,actions}});
+}
+el('selectRun').onclick=()=>{el('record').focus();el('record').select()};
 function draw(){
+ showRun();
  describeFloor();
  animate();
  el('level').setAttribute('aria-label',t('Volume','音量'));
@@ -179,6 +194,8 @@ function draw(){
  el('result').textContent=s(4)===1?t('Extraction complete!','脱出成功！'):s(4)===2?t('Suit breached. Restart to retry.','耐久切れ。再挑戦しましょう。'):blocked?t('Blocked. No turn spent.','移動不可。ターンは進みません。'):s(11)===1?t('Drones act next turn!','次のターンに敵が行動します！'):s(3)>=4?t('Drones act in '+s(11)+' turns','敵の行動まであと'+s(11)+'ターン'):t('Arrows / WASD · Space pulse · . wait · R restart','矢印キーで移動・スペースでパルス・. で待機・R で再開始');
 }
 function move(n){
+ if(actions.length<256)actions.push(names[n]);
+ else overflow=true;
  const prev=Array.from({length:11},(_,i)=>s(i));
  blocked=!api.act(n);
  if(blocked){audio.play(95,50,.07);draw();return}
@@ -208,7 +225,7 @@ el('level').oninput();
 audio.mix('ui',.65);
 el('sound').disabled=!globalThis.AudioContext;
 el('sound').onclick=()=>{audio.enable(!audio.enabled);audio.play(340,560,.13,'sine','ui');draw()};
-function restart(){api.reset(seed);blocked=false;sparks.events.length=0;
+function restart(){actions.length=0;overflow=false;api.reset(seed);blocked=false;sparks.events.length=0;
  origin=Array.from({length:11},(_,i)=>s(i));started=pulseAt=hitAt=-Infinity;rebuild();draw()}
 el('lang').onclick=()=>{ja=!ja;preference('language',ja?'ja':'en');draw();if(el('seedError').textContent)seedError()};
 document.querySelectorAll('#pad button').forEach((b,i)=>b.onclick=()=>move([3,0,2,1][i]));
@@ -232,7 +249,7 @@ el('seedForm').onsubmit=e=>{
  restart()
 };
 onkeydown=e=>{
- if(e.target.closest?.('#seedForm') || (e.target.tagName==='SUMMARY' && e.key===' '))return;
+ if(e.target.closest?.('#seedForm,#exportRun') || (e.target.tagName==='SUMMARY' && e.key===' '))return;
  if(e.target===el("level") && e.key.startsWith("Arrow"))return;
  if(e.key===" " && e.target.matches?.("button,input"))return;
  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;

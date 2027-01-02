@@ -153,3 +153,15 @@ Tab to the foundry floor to use Space for Pulse. On a focused button,
 Space activates that button instead.
 Tab キーでゲーム画面に移動するとスペースキーでパルスを使えます。
 ボタンにフォーカスがあるときは、そのボタンを実行します。
+
+### Browser to agent / ブラウザからの再現
+
+Open **Replay for agent.py**, choose **Select JSON** and copy the selected
+line into a running `python3 agent.py` from the same game revision. It includes
+the active seed and attempted actions, even blocked moves. Restart or starting
+a scenario clears the recording. Beyond 256 inputs, play continues and export
+stops so a partial run cannot be mistaken for the current state.
+
+「agent.py 用リプレイ」で「JSON を選択」を押し、コピーした1行を同じ版の
+`python3 agent.py` に入力します。シード値と、移動できなかった操作も記録します。
+再開始で記録を消去します。256件を超えるとプレイは続きますが出力は停止します。
