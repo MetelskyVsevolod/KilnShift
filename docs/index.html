@@ -7,7 +7,8 @@ main{width:min(96vw,106vh,990px);padding:12px 0}header,.row,footer{display:flex;
 h1{margin:0;font:1000 clamp(26px,5vw,50px)/1 Arial;letter-spacing:-.07em}i,b{color:#ffb63d}small{letter-spacing:2px;color:#94aaa9}
 canvas{width:100%;image-rendering:pixelated;display:block;border:2px solid #42535c}p{font:16px/1.4 system-ui;margin:10px 0;color:#c8d3d1}
 button{font:inherit;color:inherit;padding:10px 12px;min-height:44px;border:1px solid #526468;background:#1d282d;cursor:pointer;touch-action:manipulation}
-button:hover,button:focus-visible{background:#385356}#pulse{background:#80ecd8;color:#0e2421}#pulse:disabled{background:#607373}
+button:hover,button:focus-visible{background:#385356}#pulse{background:#80ecd8;color:#0e2421}#pulse:disabled{background:#30474b;color:#ebeadc}
+:focus-visible{outline:3px solid #ffca70;outline-offset:2px}
 .row{padding:10px 0;font-size:clamp(12px,2vw,17px)}#result{color:#ffe3a8;min-height:1.5em}#pad{display:flex;gap:4px}#pad button{min-width:44px}
 @media(max-width:560px){p{font-size:14px}small{display:none}footer{justify-content:center}}
 summary{cursor:pointer;color:#ffca70;padding:12px 0;min-height:44px}
@@ -320,7 +321,10 @@ function draw(){
  el('seedInput').setAttribute('aria-label',t('Scenario seed','シード値'));
  el('seedStart').textContent=t('Start scenario','開始');
  el('time').textContent=t('TURN ','ターン ')+s(0);
- el('pulse').disabled=!!s(3)||!!s(4);
+ const pulse=el('pulse');
+ const unavailable=!!s(3)||!!s(4);
+ if(unavailable && document.activeElement===pulse)canvas.focus({preventScroll:true});
+ pulse.disabled=unavailable;
  el('pulse').textContent=t('Pulse','パルス')+(s(3)?' '+s(3):'');
  const damage=s(12);
  el('wait').textContent=t('Wait','待機')+(damage?' −'+damage:'');

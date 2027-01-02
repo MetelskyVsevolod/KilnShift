@@ -50,6 +50,28 @@ def web_test():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.context.set_offline(True)
         page.set_content(Path("build/play.html").read_text())
+        # A disabled Pulse must leave keyboard players on the game, not the page body.
+        page.focus("canvas")
+        for selector in ["#pad button:nth-child(%d)" % i for i in range(1, 5)] + ["#pulse"]:
+            page.keyboard.press("Tab")
+            assert page.locator(selector + ":focus-visible").count() == 1
+        page.keyboard.press("Space")
+        assert page.is_disabled("#pulse") and page.locator("canvas:focus-visible").count() == 1
+        assert page.inner_text("#pulse") == "Pulse 5"
+        contrast = page.evaluate("""() => {
+            const style = getComputedStyle(document.getElementById('pulse'));
+            function luminance(color) {
+                const rgb = color.match(/[0-9]+/g).map(n => Number(n)/255)
+                    .map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+                return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+            }
+            return (luminance(style.color)+.05)/(luminance(style.backgroundColor)+.05);
+        }""")
+        assert contrast >= 4.5
+        print(f"Pulse cooldown contrast {contrast:.2f}:1")
+        page.keyboard.press("ArrowDown")
+        assert page.evaluate("s(0)===2 && s(6)===2")
+        page.click("#restart")
         # Space activates a focused control and only pulses on the playing field.
         page.press("#wait", "Space")
         assert page.evaluate("s(0)===1 && s(3)===0")
